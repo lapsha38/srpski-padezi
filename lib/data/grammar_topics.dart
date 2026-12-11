@@ -11,6 +11,7 @@ enum GrammarDrill {
   wordOrder,
   daConstruction,
   comparison,
+  comparisonInSentence,
   prepositionCase,
   motionOrPlace,
 }
@@ -26,6 +27,7 @@ extension GrammarDrillX on GrammarDrill {
     GrammarDrill.wordOrder => 'Порядок энклитик',
     GrammarDrill.daConstruction => 'Конструкция da + глагол',
     GrammarDrill.comparison => 'Степени сравнения',
+    GrammarDrill.comparisonInSentence => 'Сравнение в предложении',
     GrammarDrill.prepositionCase => 'Предлог и падеж',
     GrammarDrill.motionOrPlace => 'Куда или где',
   };
@@ -45,7 +47,11 @@ extension GrammarDrillX on GrammarDrill {
       'Выбрать предложение, где энклитики стоят правильно.',
     GrammarDrill.daConstruction =>
       'Сербский вместо инфинитива чаще берёт da и настоящее время.',
-    GrammarDrill.comparison => 'Сравнительная и превосходная степень.',
+    GrammarDrill.comparison =>
+      'Сравнительная и превосходная степень прилагательных и наречий.',
+    GrammarDrill.comparisonInSentence =>
+      'Согласовать степень по роду и числу и выбрать форму после od '
+          'или nego.',
     GrammarDrill.prepositionCase =>
       'Поставить слово в падеж, которого требует предлог.',
     GrammarDrill.motionOrPlace =>
@@ -375,7 +381,7 @@ const List<GrammarTopic> kGrammarTopics = [
   GrammarTopic(
     title: 'Степени сравнения',
     subtitle: 'lep - lepši - najlepši',
-    drills: [GrammarDrill.comparison],
+    drills: [GrammarDrill.comparison, GrammarDrill.comparisonInSentence],
     sections: [
       TopicSection(
         title: 'Сравнительная степень',
@@ -406,6 +412,26 @@ const List<GrammarTopic> kGrammarTopics = [
         examples: [
           Example('Stariji sam od tebe.', 'Я старше тебя.'),
           Example('On je brži nego ja.', 'Он быстрее, чем я.'),
+        ],
+      ),
+      TopicSection(
+        title: 'Род, число и наречия',
+        body:
+            'Сравнительная степень склоняется и согласуется как обычное '
+            'прилагательное. Наречие в сравнительной степени совпадает '
+            'с её формой среднего рода.',
+        bullets: [
+          'Ед. ч.: veći grad, veća kuća, veće selo.',
+          'Мн. ч.: veći gradovi, veće kuće, veća sela.',
+          'После od - родительный падеж: od mene, od grada, od pasa.',
+          'После nego - тот же падеж, что у подлежащего: nego ja, '
+              'nego autobus.',
+          'Наречия: brzo → brže, dobro → bolje, mnogo → više, '
+              'malo → manje.',
+        ],
+        examples: [
+          Example('Mačke su manje od pasa.', 'Кошки меньше собак.'),
+          Example('Govori sporije, molim te.', 'Говори медленнее, пожалуйста.'),
         ],
       ),
     ],

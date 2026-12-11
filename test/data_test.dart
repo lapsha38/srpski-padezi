@@ -309,5 +309,56 @@ void main() {
         );
       }
     });
+
+    test('сравнительная степень согласуется по роду и числу', () {
+      final velik = kComparisonsByPositive['velik']!;
+      expect(
+        velik.comparativeFor(Gender.masculine, GramNumber.singular),
+        'veći',
+      );
+      expect(
+        velik.comparativeFor(Gender.feminine, GramNumber.singular),
+        'veća',
+      );
+      expect(velik.comparativeFor(Gender.neuter, GramNumber.singular), 'veće');
+      expect(velik.comparativeFor(Gender.feminine, GramNumber.plural), 'veće');
+      expect(velik.comparativeFor(Gender.neuter, GramNumber.plural), 'veća');
+      expect(
+        velik.superlativeFor(Gender.feminine, GramNumber.singular),
+        'najveća',
+      );
+    });
+
+    test('слова в списках не повторяются', () {
+      expect(kComparisonsByPositive.length, kComparisons.length);
+      expect(kAdverbComparisonsByPositive.length, kAdverbComparisons.length);
+    });
+
+    test('предложения ссылаются на известные слова', () {
+      final pronouns = {for (final p in kPronouns) p.nominative};
+      for (final s in kComparisonSentences) {
+        expect(s.sr, contains('{cmp}'), reason: s.sr);
+        expect(
+          kComparisonsByPositive.containsKey(s.word) ||
+              kAdverbComparisonsByPositive.containsKey(s.word),
+          isTrue,
+          reason: s.word,
+        );
+        final than = s.than;
+        if (than == null) {
+          expect(s.sr, isNot(contains('{than}')), reason: s.sr);
+          continue;
+        }
+        expect(s.sr, contains('{than}'), reason: s.sr);
+        if (pronouns.contains(than)) continue;
+        final noun = kNounsByLemma[than];
+        expect(noun, isNotNull, reason: than);
+        expect(
+          noun!.form(GramCase.genitiv, s.thanNumber),
+          isNotNull,
+          reason: than,
+        );
+      }
+    });
   });
 }

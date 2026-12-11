@@ -67,6 +67,7 @@ class GrammarQuizGenerator {
       GrammarDrill.wordOrder => _fromChoices(kWordOrderTasks, drill),
       GrammarDrill.daConstruction => _fromChoices(kDaConstructionTasks, drill),
       GrammarDrill.comparison => _comparison(),
+      GrammarDrill.comparisonInSentence => _comparisonInSentence(),
       GrammarDrill.prepositionCase => _prepositions(),
       GrammarDrill.motionOrPlace => _motionOrPlace(),
     };
@@ -350,7 +351,10 @@ class GrammarQuizGenerator {
             entry.comparative,
             entry.superlative,
             // Правдоподобная ошибка - механическое присоединение -iji.
-            if ('${entry.positive}iji' != entry.comparative)
+            // Только у слов на согласный без беглого «а»: lepiji, а не
+            // topaoiji или maliiji.
+            if (_takesPlainIji(entry.positive) &&
+                '${entry.positive}iji' != entry.comparative)
               '${entry.positive}iji',
           }, otherComparatives),
           tags: const ['Прилагательные', 'сравнительная степень'],
@@ -381,7 +385,195 @@ class GrammarQuizGenerator {
         ),
       ]);
     }
+    return [...result, ..._adverbComparison()];
+  }
+
+  /// Слово, к которому -iji можно приставить «механически» правдоподобно.
+  static bool _takesPlainIji(String positive) =>
+      !RegExp(r'([aeiou]|a[kn]|e[ko]|ok)$').hasMatch(positive);
+
+  List<Question> _adverbComparison() {
+    final result = <Question>[];
+    for (final adverb in kAdverbComparisons) {
+      final others =
+          kAdverbComparisons
+              .where((a) => a != adverb)
+              .map((a) => a.comparative)
+              .toList()
+            ..shuffle(_random);
+      result.add(
+        Question(
+          prompt: 'Образуйте сравнительную степень наречия.',
+          subject: '${adverb.positive} (${adverb.ru})',
+          answer: adverb.comparative,
+          options: _fill({
+            adverb.comparative,
+            adverb.superlative,
+            adverb.positive,
+          }, others),
+          tags: const ['Наречия', 'сравнительная степень'],
+          hint: adverb.irregular
+              ? 'Неправильная форма, её нужно запомнить: '
+                    '${adverb.positive} → ${adverb.comparative}.'
+              : 'Наречие совпадает со средним родом сравнительной степени '
+                    'прилагательного: ${adverb.positive} → '
+                    '${adverb.comparative}.',
+          summary: '${adverb.positive} → ${adverb.comparative}',
+          rule: ruleFor(GrammarDrill.comparison),
+        ),
+      );
+    }
     return result;
+  }
+
+  // ── Сравнение в предложении ─────────────────────────────────────────────
+
+  List<Question> _comparisonInSentence() {
+    final result = <Question>[];
+    final rule = ruleFor(GrammarDrill.comparisonInSentence);
+
+    for (final sentence in kComparisonSentences) {
+      final than = sentence.than == null ? null : _thanForms(sentence);
+      String fill(String cmp, String thanText) =>
+          sentence.sr.replaceAll('{cmp}', cmp).replaceAll('{than}', thanText);
+
+      // 1. Форма сравнительной степени.
+      final adjective = kComparisonsByPositive[sentence.word];
+      final adverb = kAdverbComparisonsByPositive[sentence.word];
+      final String answer;
+      final Set<String> options;
+      final String hint;
+      final String subject;
+      final List<String> tags;
+      if (adjective != null) {
+        answer = adjective.comparativeFor(sentence.gender, sentence.number);
+        options = {
+          answer,
+          for (final g in Gender.values)
+            adjective.comparativeFor(g, GramNumber.singular),
+          adjective.superlativeFor(sentence.gender, sentence.number),
+        };
+        subject = '${adjective.positive} (${adjective.ru})';
+        final agreement = sentence.number == GramNumber.plural
+            ? '${sentence.gender.ru}, ${sentence.number.ru}'
+            : sentence.gender.ru;
+        tags = ['Сравнение', agreement];
+        final bySingularGender = [
+          for (final g in Gender.values)
+            adjective.comparativeFor(g, GramNumber.singular),
+        ].join(', ');
+        hint =
+            'Сравнительная степень согласуется, как обычное '
+            'прилагательное: $bySingularGender. '
+            'Здесь $agreement → $answer.'
+            '${adjective.note == null ? '' : ' ${adjective.note}'}';
+      } else {
+        answer = adverb!.comparative;
+        options = {
+          answer,
+          adverb.superlative,
+          adverb.positive,
+          // Прилагательное той же основы: brže → brži, ranije → raniji.
+          '${answer.substring(0, answer.length - 1)}i',
+        };
+        subject = '${adverb.positive} (${adverb.ru})';
+        tags = const ['Сравнение', 'наречие'];
+        hint =
+            'Это наречие: оно отвечает на вопрос «как?» и не согласуется. '
+            'Сравнительная степень - ${adverb.positive} → $answer.';
+      }
+      final otherComparatives = kComparisons.map((c) => c.comparative).toList()
+        ..shuffle(_random);
+      result.add(
+        Question(
+          prompt: 'Вставьте слово в сравнительной степени.',
+          subject: subject,
+          contextSr: fill('___', than?.answer ?? ''),
+          contextRu: sentence.ru,
+          answer: answer,
+          options: _fill(options, otherComparatives),
+          tags: tags,
+          hint: hint,
+          summary: '${sentence.word} → $answer',
+          rule: rule,
+        ),
+      );
+
+      // 2. Форма того, с чем сравнивают.
+      if (than == null) continue;
+      final conjunction = sentence.usesNego ? 'nego' : 'od';
+      result.add(
+        Question(
+          prompt: 'Поставьте слово после «$conjunction» в нужную форму.',
+          subject: than.subject,
+          contextSr: fill(answer, '___'),
+          contextRu: sentence.ru,
+          answer: than.answer,
+          options: _fill({than.answer}, than.options),
+          tags: [
+            'Сравнение',
+            if (sentence.usesNego)
+              'nego + именительный'
+            else
+              'od + родительный',
+          ],
+          hint: sentence.usesNego
+              ? 'После nego слово стоит в том же падеже, что и подлежащее, '
+                    'с которым сравнивают, - в именительном: '
+                    'nego ${than.answer}.'
+              : 'После od всегда нужен родительный падеж: '
+                    'od ${than.answer}.',
+          summary:
+              '$conjunction + ${sentence.than} → '
+              '$conjunction ${than.answer}',
+          rule: rule,
+        ),
+      );
+    }
+    return result;
+  }
+
+  /// Нужная форма второго предмета сравнения и правдоподобные ошибки.
+  _ThanForms _thanForms(ComparisonSentence sentence) {
+    final lemma = sentence.than!;
+    final gramCase = sentence.usesNego ? GramCase.nominativ : GramCase.genitiv;
+
+    final pronoun = kPronouns.where((p) => p.nominative == lemma).firstOrNull;
+    if (pronoun != null) {
+      final answer = pronoun.fullForm(gramCase)!;
+      return _ThanForms(
+        // Если форма совпадает со словарной, слово называем только
+        // переводом, иначе ответ был бы виден в задании.
+        subject: answer == lemma ? pronoun.ru : '$lemma (${pronoun.ru})',
+        answer: answer,
+        options: [
+          pronoun.nominative,
+          pronoun.genitiveFull,
+          pronoun.dativeFull,
+          pronoun.instrumental,
+          pronoun.dativeShort,
+        ],
+      );
+    }
+
+    final noun = kNounsByLemma[lemma]!;
+    final number = sentence.thanNumber;
+    final other = number == GramNumber.singular
+        ? GramNumber.plural
+        : GramNumber.singular;
+    // Нужный падеж в другом числе тоже был бы грамматичен - его не
+    // предлагаем, чтобы правильный вариант был единственным.
+    final ambiguous = noun.form(gramCase, other);
+    final answer = noun.form(gramCase, number)!;
+    final name = answer == noun.lemma ? noun.ru : '${noun.lemma} (${noun.ru})';
+    return _ThanForms(
+      subject: number == GramNumber.plural ? '$name, ${number.ruShort}' : name,
+      answer: answer,
+      options: [
+        ...noun.forms(number).toList()..shuffle(_random),
+        if (noun.hasPlural) ...noun.forms(other).where((f) => f != ambiguous),
+      ],
+    );
   }
 
   // ── Предлог и падеж ─────────────────────────────────────────────────────
@@ -520,4 +712,17 @@ class GrammarQuizPresets {
         progressKey: drill.progressKey,
         build: () => GrammarQuizGenerator().generate(drill, count: count),
       );
+}
+
+/// Форма второго предмета сравнения и варианты для выбора.
+class _ThanForms {
+  const new({
+    required this.subject,
+    required this.answer,
+    required this.options,
+  });
+
+  final String subject;
+  final String answer;
+  final List<String> options;
 }

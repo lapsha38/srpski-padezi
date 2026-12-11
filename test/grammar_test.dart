@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:srpski_padezi/data/comparison.dart';
 import 'package:srpski_padezi/data/grammar_topics.dart';
 import 'package:srpski_padezi/logic/grammar_quiz.dart';
 
@@ -63,6 +64,40 @@ void main() {
         // Неверный вариант с той же основой обязательно есть в списке.
         expect(q.options.length, 4, reason: q.answer);
       }
+    });
+
+    test('сравнение в предложении: пропуск, разбор и единственный ответ', () {
+      final questions = GrammarQuizGenerator(Random(27))
+          .generate(GrammarDrill.comparisonInSentence, count: 1000);
+      // Каждое предложение даёт вопрос на степень, а с {than} - ещё и на
+      // форму второго предмета.
+      final expected =
+          kComparisonSentences.length +
+          kComparisonSentences.where((s) => s.than != null).length;
+      expect(questions.length, expected);
+      expectWellFormed(questions, reason: 'comparisonInSentence');
+      for (final q in questions) {
+        expect(q.contextSr, contains('___'), reason: q.summary);
+        expect(q.contextSr, isNot(contains('{')), reason: q.contextSr);
+        expect(q.options, contains(q.answer), reason: q.summary);
+      }
+    });
+
+    test('после od - родительный падеж, после nego - именительный', () {
+      final questions = GrammarQuizGenerator(Random(28))
+          .generate(GrammarDrill.comparisonInSentence, count: 1000);
+      final than = {
+        for (final q in questions)
+          if (q.contextSr!.contains('od ___')) q.answer: 'od',
+      };
+      expect(than['mene'], 'od');
+      expect(than['pasa'], 'od');
+      expect(than['sela'], 'od');
+      final nego = [
+        for (final q in questions)
+          if (q.contextSr!.contains('nego ___')) q.answer,
+      ];
+      expect(nego, containsAll(<String>['ja', 'on', 'mora', 'autobus']));
     });
   });
 }
