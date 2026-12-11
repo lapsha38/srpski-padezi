@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:srpski_padezi/widgets/selectable_on_web.dart';
 
 /// Стандартная тема Material 3 - без кастомных цветов и шрифтов.

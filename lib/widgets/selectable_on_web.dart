@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Включает выделение текста на вебе: в браузере ждут поведения обычной
 /// страницы, а на телефоне выделение мешает нажатиям.

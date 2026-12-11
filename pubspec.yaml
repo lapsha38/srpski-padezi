@@ -32,6 +32,8 @@ dependencies:
   cupertino_icons: ^2.0.0
   flutter:
     sdk: flutter
+  # Material-виджеты: с Flutter 3.50 вынесены из SDK в отдельный пакет.
+  material_ui: ^1.13.0
   # Хранение прогресса между запусками.
   shared_preferences: ^2.5.5
 

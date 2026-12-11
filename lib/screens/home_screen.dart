@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:srpski_padezi/data/cases.dart';
 import 'package:srpski_padezi/data/grammar_topics.dart';
 import 'package:srpski_padezi/data/texts.dart';
